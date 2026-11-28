@@ -192,3 +192,24 @@ describe('CLAUDE.md de contexto (paso 0.3)', () => {
     expect(lineas(ruta)).toBeLessThanOrEqual(40);
   });
 });
+
+describe('regla de rama en los comandos (paso 0.3)', () => {
+  const implement = () => leer('.claude/commands/implement.md');
+
+  it('/implement no cambia de rama si ya se está en fase*/ o feat/', () => {
+    const texto = implement();
+    expect(texto).toMatch(/fase\*\//);
+    expect(texto).toMatch(/feat\//);
+    expect(texto).toMatch(/no cambies de rama/i);
+  });
+
+  it('/implement ya no obliga a crear la rama feat/<fase>-<slug>', () => {
+    expect(implement()).not.toMatch(/Crea o cambia a la rama/);
+  });
+
+  it.each(['plan.md', 'tasks.md'])('%s no repite la regla de rama', (archivo) => {
+    const texto = leer(`.claude/commands/${archivo}`);
+    expect(texto).not.toMatch(/git (checkout|switch)/);
+    expect(texto).not.toMatch(/cambia(r)? a la rama/i);
+  });
+});

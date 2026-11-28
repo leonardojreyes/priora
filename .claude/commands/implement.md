@@ -5,7 +5,7 @@ argument-hint: <ruta de la spec> <número de tarea>
 Implementa la tarea indicada en: $ARGUMENTS
 
 1. Lee la spec (solo las secciones necesarias y la tarea), el `CLAUDE.md` de las carpetas a tocar y `docs/fase0/estado.md`.
-2. Crea o cambia a la rama `feat/<fase>-<slug>` si no estás en ella.
+2. Rama: si ya estás en una rama `fase*/` o `feat/`, no cambies de rama; trabaja en ella. Solo si estás en `main` o en otra rama, crea `feat/<fase>-<slug>`.
 3. **Pruebas primero:** pide al subagente `ingeniero-pruebas` las pruebas de la tarea y confirma que fallan por la razón correcta.
 4. Implementa lo mínimo para ponerlas en verde. Respeta las reglas de `CLAUDE.md` (configuración antes que código, RLS, hexagonal, bitácora).
 5. Ejecuta el comando de verificación de la tarea, `pnpm typecheck` y `pnpm lint`.

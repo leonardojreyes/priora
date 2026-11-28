@@ -5,8 +5,8 @@
 ## Ahora
 
 - **Fase:** 0 (ligera)
-- **Paso actual:** 0.3 Context engineering, en curso en `fase0/0.3` (creada desde `fase0/0.2`). Spec y plan en `docs/specs/features/paso-0.3-context-engineering.md`; T1 a T4 hechas, T5 a T9 pendientes. El paso 0.2 está cerrado y aprobado (2026-11-27); su PR a `main` sigue sin abrir.
-- **Siguiente acción:** T5 (regla de rama en `/implement`). Respuestas del responsable (2026-11-28): el desarrollo es siempre en el MacBook Pro; hay un equipo Windows aparte solo para pruebas puntuales (T7 se ejecuta allí; la rama `fase0/0.3` ya está en `origin`), sin `apps/worker/CLAUDE.md`, `git rm -r` acotado permitido. No abrir PR sin que el responsable lo pida. Se empuja `fase0/0.3` al terminar cada tarea (acordado 2026-11-28).
+- **Paso actual:** 0.3 Context engineering, en curso en `fase0/0.3` (creada desde `fase0/0.2`). Spec y plan en `docs/specs/features/paso-0.3-context-engineering.md`; T1 a T5 hechas, T6 a T9 pendientes. El paso 0.2 está cerrado y aprobado (2026-11-27); su PR a `main` sigue sin abrir.
+- **Siguiente acción:** T6 (matriz de humo de subagentes y comandos). Respuestas del responsable (2026-11-28): el desarrollo es siempre en el MacBook Pro; hay un equipo Windows aparte solo para pruebas puntuales (T7 se ejecuta allí; la rama `fase0/0.3` ya está en `origin`), sin `apps/worker/CLAUDE.md`, `git rm -r` acotado permitido. No abrir PR sin que el responsable lo pida. Se empuja `fase0/0.3` al terminar cada tarea (acordado 2026-11-28).
 
 ## Decisiones tomadas (antes de abrir Claude Code)
 
@@ -58,6 +58,7 @@
 
 ## Historial resumido
 
+- 2026-11-28 · 0.3 T5: `/implement` ya no fuerza `feat/<fase>-<slug>`: si se está en `fase*/` o `feat/` no cambia de rama; solo crea `feat/` desde `main` u otra rama. `plan.md` y `tasks.md` no mencionaban ramas (nada que quitar). 4 pruebas nuevas en `documentacion.test.mjs` (29), 2 en rojo antes del cambio.
 - 2026-11-28 · 0.3 T4: `CLAUDE.md` raíz (87 líneas) con bloque "Comandos" sincronizado con `package.json` (quitado `test:e2e`, que no existe aún; añadidos `build`, `lint:arch`, `verificar:esqueleto`, `contracts:*`, `keycloak:*`, `test:integration`) y mapa con `scripts/`, `.claude/`, `packages/config` y los `CLAUDE.md` de carpeta. `ARCHITECTURE.md` auditado: solo faltaba aclarar que hoy existe únicamente `modules/ejemplo` y que `docs/security` y `docs/releases` aún no se crean. `documentacion.test.mjs` (25) ahora comprueba que las rutas y los comandos `pnpm` citados existan, con lista de exclusión explícita (`.local`, `docs/security`, `docs/releases`, `infra/{compose,helm,tofu}` y las capas de módulo); estaba en rojo por 3 motivos reales antes de corregir los documentos.
 - 2026-11-28 · 0.3 T3: `CLAUDE.md` en `apps/api`, `apps/web`, `packages/workflow-engine` y `modules/` (≤ 40 líneas, redactados leyendo el código real). `documentacion.test.mjs` ahora exige su existencia y los límites de 150 (raíz) y 40 (carpetas); estaba en rojo con 4 fallos antes de crear los archivos. Sin `apps/worker/CLAUDE.md` (decisión del responsable). El bloque "Comandos" de la raíz se actualiza en T4.
 - 2026-11-28 · 0.3 T2: `bloquear-comandos` corregido (42 pruebas en `hooks.test.mjs`, 9 en rojo antes del cambio). Reconoce `--recursive` y `-R`; `git rm -r` solo bajo `modules/`, `apps/` o `packages/` con `git status --porcelain` vacío en `CLAUDE_PROJECT_DIR`; ignora el texto entre comillas solo si el comando raíz es `git commit`, `echo` o `printf` y no contiene `$(` ni acentos graves; `bash|sh|pwsh -c` y `$(...)` se siguen analizando. Los patrones se aplican sobre el texto del comando, así que un heredoc que cite un borrado recursivo sigue bloqueado (límite conocido; usar Edit/Write).
