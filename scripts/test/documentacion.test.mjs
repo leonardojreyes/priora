@@ -83,3 +83,21 @@ describe('.claude/settings.json', () => {
     expect(ask).toContain('Bash(pnpm db:reset:*)');
   });
 });
+
+describe('CLAUDE.md de contexto (paso 0.3)', () => {
+  const lineas = (ruta) => leer(ruta).trimEnd().split('\n').length;
+
+  it('el CLAUDE.md raíz no supera 150 líneas', () => {
+    expect(lineas('CLAUDE.md')).toBeLessThanOrEqual(150);
+  });
+
+  it.each([
+    'apps/api/CLAUDE.md',
+    'apps/web/CLAUDE.md',
+    'packages/workflow-engine/CLAUDE.md',
+    'modules/CLAUDE.md',
+  ])('%s existe y no supera 40 líneas', (ruta) => {
+    expect(existsSync(join(raiz, ruta)), `${ruta} no existe`).toBe(true);
+    expect(lineas(ruta)).toBeLessThanOrEqual(40);
+  });
+});

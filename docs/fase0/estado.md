@@ -5,8 +5,8 @@
 ## Ahora
 
 - **Fase:** 0 (ligera)
-- **Paso actual:** 0.3 Context engineering, en curso en `fase0/0.3` (creada desde `fase0/0.2`). Spec y plan en `docs/specs/features/paso-0.3-context-engineering.md`; T1 y T2 hechas, T3 a T9 pendientes. El paso 0.2 está cerrado y aprobado (2026-11-27); su PR a `main` sigue sin abrir.
-- **Siguiente acción:** T3 (`CLAUDE.md` de carpeta). Respuestas del responsable (2026-11-28): hay un equipo Windows aparte (T7 se ejecuta allí; la rama `fase0/0.3` debe estar disponible en ese equipo), sin `apps/worker/CLAUDE.md`, `git rm -r` acotado permitido. No abrir PR ni empujar sin que el responsable lo pida.
+- **Paso actual:** 0.3 Context engineering, en curso en `fase0/0.3` (creada desde `fase0/0.2`). Spec y plan en `docs/specs/features/paso-0.3-context-engineering.md`; T1 a T3 hechas, T4 a T9 pendientes. El paso 0.2 está cerrado y aprobado (2026-11-27); su PR a `main` sigue sin abrir.
+- **Siguiente acción:** T4 (raíz y `ARCHITECTURE.md`). Respuestas del responsable (2026-11-28): el desarrollo es siempre en el MacBook Pro; hay un equipo Windows aparte solo para pruebas puntuales (T7 se ejecuta allí; la rama `fase0/0.3` ya está en `origin`), sin `apps/worker/CLAUDE.md`, `git rm -r` acotado permitido. No abrir PR ni empujar sin que el responsable lo pida.
 
 ## Decisiones tomadas (antes de abrir Claude Code)
 
@@ -58,6 +58,7 @@
 
 ## Historial resumido
 
+- 2026-11-28 · 0.3 T3: `CLAUDE.md` en `apps/api`, `apps/web`, `packages/workflow-engine` y `modules/` (≤ 40 líneas, redactados leyendo el código real). `documentacion.test.mjs` ahora exige su existencia y los límites de 150 (raíz) y 40 (carpetas); estaba en rojo con 4 fallos antes de crear los archivos. Sin `apps/worker/CLAUDE.md` (decisión del responsable). El bloque "Comandos" de la raíz se actualiza en T4.
 - 2026-11-28 · 0.3 T2: `bloquear-comandos` corregido (42 pruebas en `hooks.test.mjs`, 9 en rojo antes del cambio). Reconoce `--recursive` y `-R`; `git rm -r` solo bajo `modules/`, `apps/` o `packages/` con `git status --porcelain` vacío en `CLAUDE_PROJECT_DIR`; ignora el texto entre comillas solo si el comando raíz es `git commit`, `echo` o `printf` y no contiene `$(` ni acentos graves; `bash|sh|pwsh -c` y `$(...)` se siguen analizando. Los patrones se aplican sobre el texto del comando, así que un heredoc que cite un borrado recursivo sigue bloqueado (límite conocido; usar Edit/Write).
 - 2026-11-28 · 0.3 T1: `scripts/test/hooks.test.mjs` (25 pruebas) sobre los 4 hooks como cajas negras (`spawnSync` sin `shell`, entrada JSON por stdin, directorios temporales con `mkdtemp`, sin escribir en el repo); cubre el comportamiento actual y pasa sin tocar los hooks. Para correr solo esa prueba: `pnpm --filter @priora/scripts exec vitest run test/hooks.test.mjs` (el `-- nombre` de `pnpm test` no filtra y ejecuta todo el paquete; la spec ya usa el comando correcto). La prueba de formateo falla si falta Prettier en lugar de pasar en silencio. Hallazgos de la sonda previa que corrige T2: opciones largas de borrado recursivo evaden el hook, y el hook bloquea comandos que solo citan ese texto entre comillas (incluido `git rm -r`).
 
