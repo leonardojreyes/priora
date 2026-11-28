@@ -145,6 +145,95 @@ describe('bloquear-comandos', () => {
   it('permite entrada vacía', () => {
     expect(ejecutarHook('bloquear-comandos', {}, REPO).status).toBe(0);
   });
+
+  // Razón: las opciones largas y -R equivalen a -r y no pueden esquivar la regla.
+  it.each([[rm('--recursive --force', 'src')], [rm('--recursive', 'src')], [rm('-R', 'src')]])(
+    'bloquea opciones largas: %s',
+    (cmd) => {
+      const r = comando(cmd);
+      expect(r.status).toBe(2);
+      expect(r.stderr).toMatch(/rm recursivo/);
+    },
+  );
+
+  // Razón: el texto citado como argumento de git commit/echo/printf es dato, no un comando.
+  it.each([
+    ['git commit -m "docs: explain rm -rf rule"'],
+    [`echo "${rm('-rf', 'src')}"`],
+    [`printf '${rm('-rf', 'src')}'`],
+  ])('permite texto citado: %s', (cmd) => {
+    expect(comando(cmd).status).toBe(0);
+  });
+
+  // Razón: el contenido que un intérprete ejecuta sí se analiza aunque esté citado o anidado.
+  it.each([
+    [`bash -c "${rm('-rf', 'src')}"`, /rm recursivo/],
+    [`sh -c '${rm('-rf', 'src')}'`, /rm recursivo/],
+    [`echo $(${rm('-rf', 'src')})`, /rm recursivo/],
+    ['pwsh -c "Remove-Item -Recurse src"', /Windows/],
+  ])('bloquea contenido analizado: %s', (cmd, motivo) => {
+    const r = comando(cmd);
+    expect(r.status).toBe(2);
+    expect(r.stderr).toMatch(motivo);
+  });
+
+  describe('git rm -r', () => {
+    const git = (cwd, ...args) => {
+      const r = spawnSync('git', args, { cwd, encoding: 'utf8' });
+      if (r.status !== 0) throw new Error(`git ${args.join(' ')}: ${r.stderr}`);
+    };
+
+    // Repo temporal con un commit y árbol limpio.
+    const repoLimpio = async () => {
+      const dir = await crearTemporal();
+      git(dir, 'init', '-q');
+      git(dir, 'config', 'user.name', 'Prueba');
+      git(dir, 'config', 'user.email', 'prueba@example.com');
+      git(dir, 'config', 'commit.gpgsign', 'false');
+      for (const carpeta of ['modules/ping', 'apps/x', 'packages/x', 'docs']) {
+        await mkdir(path.join(dir, carpeta), { recursive: true });
+        await writeFile(path.join(dir, carpeta, 'a.txt'), 'a\n');
+      }
+      await writeFile(path.join(dir, 'raiz.txt'), 'r\n');
+      git(dir, 'add', '-A');
+      git(dir, 'commit', '-q', '-m', 'init');
+      return dir;
+    };
+
+    const enRepo = (dir, command) =>
+      ejecutarHook('bloquear-comandos', { tool_input: { command } }, dir);
+
+    it.each([['modules/ping'], ['apps/x'], ['packages/x']])(
+      'permite git rm -r %s con árbol limpio',
+      async (objetivo) => {
+        const dir = await repoLimpio();
+        expect(enRepo(dir, `git rm -r ${objetivo}`).status).toBe(0);
+      },
+    );
+
+    it('bloquea si hay un archivo modificado sin confirmar', async () => {
+      const dir = await repoLimpio();
+      await writeFile(path.join(dir, 'raiz.txt'), 'cambiado\n');
+      const r = enRepo(dir, 'git rm -r modules/ping');
+      expect(r.status).toBe(2);
+      expect(r.stderr).not.toBe('');
+    });
+
+    it('bloquea si hay un archivo sin seguimiento', async () => {
+      const dir = await repoLimpio();
+      await writeFile(path.join(dir, 'nuevo.txt'), 'n\n');
+      const r = enRepo(dir, 'git rm -r modules/ping');
+      expect(r.status).toBe(2);
+      expect(r.stderr).not.toBe('');
+    });
+
+    it.each([['docs'], ['.']])('bloquea git rm -r %s aunque el árbol esté limpio', async (obj) => {
+      const dir = await repoLimpio();
+      const r = enRepo(dir, `git rm -r ${obj}`);
+      expect(r.status).toBe(2);
+      expect(r.stderr).not.toBe('');
+    });
+  });
 });
 
 describe('formatear-y-validar', () => {
