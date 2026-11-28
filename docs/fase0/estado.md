@@ -5,8 +5,8 @@
 ## Ahora
 
 - **Fase:** 0 (ligera)
-- **Paso actual:** 0.2 Repositorio y esqueleto cerrado y aprobado por el responsable el 2026-11-27 (T1 a T15, rama `fase0/0.2` empujada; `main` ya existe en el remoto). PR a `main` sin abrir.
-- **Siguiente acción:** `/clear`, `/estado` y paso 0.3 (context engineering) en la rama `fase0/0.3`; decidir cuándo abrir el PR de 0.2. Keycloak local en `.local/`, `priora` y `priora_test` migradas, `.env.local` con las URLs. No abrir PR sin que el responsable lo pida.
+- **Paso actual:** 0.3 Context engineering, en curso en `fase0/0.3` (creada desde `fase0/0.2`). Spec y plan en `docs/specs/features/paso-0.3-context-engineering.md`; T1 hecha, T2 a T9 pendientes. El paso 0.2 está cerrado y aprobado (2026-11-27); su PR a `main` sigue sin abrir.
+- **Siguiente acción:** T2 (corregir `bloquear-comandos`, pruebas primero). Preguntas abiertas del plan sin responder: máquina Windows, `apps/worker/CLAUDE.md`, `git rm` acotado en el hook (se trabaja con los supuestos escritos en la spec). No abrir PR sin que el responsable lo pida.
 
 ## Decisiones tomadas (antes de abrir Claude Code)
 
@@ -57,6 +57,8 @@
 (ninguna aún)
 
 ## Historial resumido
+
+- 2026-11-28 · 0.3 T1: `scripts/test/hooks.test.mjs` (25 pruebas) sobre los 4 hooks como cajas negras (`spawnSync` sin `shell`, entrada JSON por stdin, directorios temporales con `mkdtemp`, sin escribir en el repo); cubre el comportamiento actual y pasa sin tocar los hooks. Para correr solo esa prueba: `pnpm --filter @priora/scripts exec vitest run test/hooks.test.mjs` (el `-- nombre` de `pnpm test` no filtra y ejecuta todo el paquete; la spec ya usa el comando correcto). La prueba de formateo falla si falta Prettier en lugar de pasar en silencio. Hallazgos de la sonda previa que corrige T2: opciones largas de borrado recursivo evaden el hook, y el hook bloquea comandos que solo citan ese texto entre comillas (incluido `git rm -r`).
 
 - 2026-11-27 · 0.2 T15: documentación y permisos. `ARCHITECTURE.md` (§2 sin Mailpit ni Compose en desarrollo, §6 con `infra/{db,keycloak}` y `.local/`), `base-tecnica.md` (P10 y §3), nota de desviación ADR-0020 en `FASE0.md` §0.2, `README.md` (requisitos sin Docker y arranque), `docs/fase0/guia-de-ejecucion.md` nueva (comandos, versiones, problemas frecuentes) y `.claude/settings.json` sin `docker compose` y con `pnpm db:*` y `pnpm keycloak:*` (`db:reset` sigue pidiendo confirmación). Prueba `scripts/test/documentacion.test.mjs` (13) vigila enlaces y permisos. `pnpm build`, `test`, `typecheck`, `lint` y `lint:arch` en verde.
 - 2026-11-27 · 0.2 T14: `pnpm verificar:esqueleto` consulta `/health` (200, `status: ok`, `db: up`) y la web (200) con tope de 3 s; comprueba ambos aunque falle uno y sale con código 1 con un mensaje que nombra el servicio, la URL y `pnpm dev` (o PostgreSQL si `db` no está `up`). Lógica en `scripts/lib/verificar-esqueleto.mjs` (18 pruebas con `fetch` simulado). Probado en macOS en rojo (sin `dev`) y en verde (con `dev`).
