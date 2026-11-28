@@ -24,26 +24,36 @@ Sistema multiempresa de **gestión de la demanda de requerimientos y proyectos d
 | `docs/adr/` | Decisiones de arquitectura |
 | `docs/referencia/` | Marco metodológico de origen (banco) y BPMN: fuente funcional, no se copia al producto |
 | `plantillas/` | Configuración de empresas: `marco-tic-banca`, `generica-simple` |
-| `apps/api` · `apps/worker` · `apps/web` | NestJS · pg-boss · Next.js |
-| `modules/<modulo>/{domain,application,infrastructure,interface}` | Módulos de negocio (hexagonal) |
-| `packages/workflow-engine` | Motor de flujos, TypeScript puro |
+| `apps/api` · `apps/worker` · `apps/web` | NestJS · pg-boss · Next.js (`apps/api/CLAUDE.md`, `apps/web/CLAUDE.md`) |
+| `modules/<modulo>/{domain,application,infrastructure,interface}` | Módulos de negocio (hexagonal); hoy solo `modules/ejemplo`; reglas en `modules/CLAUDE.md` |
+| `packages/workflow-engine` | Motor de flujos, TypeScript puro (`packages/workflow-engine/CLAUDE.md`) |
 | `packages/contracts` | OpenAPI, cliente generado, esquemas de plantillas |
 | `packages/ui` | Tokens y componentes |
-| `infra/` | Compose, realm de Keycloak, (fase 8) Helm y OpenTofu |
+| `packages/config` | Configuración compartida (Prettier, TypeScript, ESLint) |
+| `infra/` | Esquema y migraciones (`infra/db`), plantilla del realm (`infra/keycloak`); piloto: Compose; fase 8: Helm y OpenTofu |
+| `scripts/` | Utilidades en Node multiplataforma: bootstrap, dev, `db:*`, `keycloak:*`, validadores |
+| `.claude/` | Subagentes, comandos y hooks (`proteger-archivos`, `bloquear-comandos`, `formatear-y-validar`, `verificar-al-terminar`) |
 
-## Comandos (se completan en el paso 0.2)
+## Comandos
 
 ```
 pnpm bootstrap            # db:init (.env.local), migraciones, semilla, Keycloak local (ADR-0020)
-pnpm dev              # api + worker + web
-pnpm test             # Vitest
-pnpm test:e2e         # Playwright
-pnpm lint             # ESLint + Prettier + dependency-cruiser
+pnpm dev                  # api + worker + web
+pnpm verificar:esqueleto  # comprueba /health y la web con `dev` en marcha
+pnpm build                # turbo: compila todos los paquetes
+pnpm test                 # Vitest (turbo)
+pnpm test:integration     # suite de scripts/ (usa PostgreSQL local)
+pnpm lint                 # ESLint + Prettier
+pnpm lint:arch            # dependency-cruiser + .local/ fuera de apps/ y modules/
 pnpm typecheck
 pnpm plantillas:validar plantillas/marco-tic-banca
-pnpm db:generate      # nueva migración (drizzle-kit)
-pnpm db:migrate       # aplicar migraciones
+pnpm contracts:generate   # OpenAPI + cliente; `contracts:check` falla si hay deriva
+pnpm db:generate          # nueva migración (drizzle-kit)
+pnpm db:migrate           # aplicar migraciones (`-- --prueba` para priora_test)
+pnpm keycloak:start       # también install|stop|status|reset|realm
 ```
+
+Detalle y problemas frecuentes: `docs/fase0/guia-de-ejecucion.md`. Cada carpeta con código propio tiene su `CLAUDE.md` (`apps/api`, `apps/web`, `packages/workflow-engine`, `modules/`).
 
 ## Reglas no negociables
 

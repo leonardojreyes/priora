@@ -84,6 +84,97 @@ describe('.claude/settings.json', () => {
   });
 });
 
+describe('rutas y comandos citados (paso 0.3)', () => {
+  // Rutas que se citan pero no existen en el árbol versionado: locales o de fases posteriores.
+  const exclusiones = new Set([
+    '.local',
+    'docs/security',
+    'docs/releases',
+    'infra/compose',
+    'infra/helm',
+    'infra/tofu',
+    // Capas de un módulo, citadas sin su carpeta (`modules/<modulo>/…`).
+    'domain',
+    'application',
+    'infrastructure',
+    'interface',
+  ]);
+  const comandosPnpmIntegrados = new Set(['install', 'add', 'exec', 'run', 'dlx', 'remove']);
+
+  // `{a,b}` de un nivel → una ruta por alternativa.
+  const expandir = (ruta) => {
+    const m = ruta.match(/^(.*)\{([^{}]+)\}(.*)$/);
+    return m ? m[2].split(',').flatMap((alt) => expandir(m[1] + alt + m[3])) : [ruta];
+  };
+  const limpiar = (ruta) => ruta.replace(/\/+$/, '').replace(/^\.\//, '');
+  const pareceRuta = (t) =>
+    !t.startsWith('/') &&
+    !/[\s<>*]/.test(t) &&
+    !t.startsWith('pnpm') &&
+    (t.includes('/') || /\.(md|json|mjs|ts|yaml)$/.test(t));
+
+  const rutasEnBackticks = (texto) =>
+    [...texto.matchAll(/`([^`\n]+)`/g)].map((m) => m[1]).filter(pareceRuta);
+
+  // Entradas del árbol de ARCHITECTURE.md §6 (bloque de código con ├──/└──).
+  const rutasDelArbol = (texto) => {
+    const bloque = texto.slice(texto.indexOf('## 6.'), texto.indexOf('## 7.'));
+    return [...bloque.matchAll(/^[├└]── (.+)$/gm)]
+      .map((m) => m[1].split('#')[0])
+      .flatMap((linea) => linea.split('·'))
+      .map((t) => t.trim())
+      .filter((t) => t && !t.includes('<'));
+  };
+
+  const faltantes = (rutas) =>
+    [...new Set(rutas.flatMap(expandir).map(limpiar))]
+      .filter((r) => !exclusiones.has(r) && !existsSync(join(raiz, r)))
+      .sort();
+
+  const scripts = Object.keys(JSON.parse(leer('package.json')).scripts);
+  const comandosCitados = (texto) =>
+    [...texto.matchAll(/`pnpm ([a-z][\w:.-]*)[^`]*`|^pnpm ([a-z][\w:.-]*)/gm)]
+      .map((m) => m[1] ?? m[2])
+      .filter((c) => !comandosPnpmIntegrados.has(c));
+
+  it.each(['CLAUDE.md', 'ARCHITECTURE.md'])('las rutas citadas en %s existen', (doc) => {
+    expect(faltantes(rutasEnBackticks(leer(doc)))).toEqual([]);
+  });
+
+  it('el árbol de carpetas de ARCHITECTURE.md coincide con el repositorio', () => {
+    expect(faltantes(rutasDelArbol(leer('ARCHITECTURE.md')))).toEqual([]);
+  });
+
+  it.each(['CLAUDE.md', 'ARCHITECTURE.md'])('los comandos pnpm citados en %s existen', (doc) => {
+    const inexistentes = [...new Set(comandosCitados(leer(doc)))].filter(
+      (c) => !scripts.includes(c),
+    );
+    expect(inexistentes).toEqual([]);
+  });
+
+  it('el bloque "Comandos" de CLAUDE.md lista los comandos de uso diario', () => {
+    const bloque = leer('CLAUDE.md');
+    for (const cmd of [
+      'bootstrap',
+      'dev',
+      'test',
+      'lint',
+      'lint:arch',
+      'typecheck',
+      'build',
+      'verificar:esqueleto',
+      'contracts:generate',
+      'db:migrate',
+    ]) {
+      expect(bloque, cmd).toMatch(new RegExp(`^pnpm ${cmd}( |$)`, 'm'));
+    }
+  });
+
+  it('el mapa de CLAUDE.md menciona los CLAUDE.md de carpeta', () => {
+    expect(leer('CLAUDE.md')).toContain('apps/api/CLAUDE.md');
+  });
+});
+
 describe('CLAUDE.md de contexto (paso 0.3)', () => {
   const lineas = (ruta) => leer(ruta).trimEnd().split('\n').length;
 

@@ -53,6 +53,8 @@ En desarrollo no hay contenedores (ADR-0020): `pnpm bootstrap` prepara las bases
 | `cambios` | Solicitudes de cambio por magnitud | 4 y 5 |
 | `seguimiento` | Plazos, semáforo, indicadores, tableros, exportaciones | 6 |
 
+Hoy solo existe `modules/ejemplo` (entidad `Ejemplo` en las 4 capas): sirve de referencia de estructura y de caso para `pnpm lint:arch`; los demás módulos de la tabla se crean en la fase indicada.
+
 Reglas de dependencia (dependency-cruiser): `domain` no importa nada externo; un módulo usa a otro solo por su `application` pública o por eventos; `packages/workflow-engine` es puro y no conoce módulos.
 
 ## 4. Modelo de datos (simplificado)
@@ -100,14 +102,14 @@ erDiagram
 priora/
 ├── PRD.md · ARCHITECTURE.md · CLAUDE.md · TODO.md · FASE0.md
 ├── apps/{api,worker,web}
-├── modules/<modulo>/{domain,application,infrastructure,interface}
+├── modules/<modulo>/{domain,application,infrastructure,interface}   # hoy: ejemplo
 ├── packages/{workflow-engine,contracts,ui,config}
 ├── plantillas/{marco-tic-banca,generica-simple}
 ├── infra/{db,keycloak}                 # db: esquema y migraciones; keycloak: plantilla del realm. Piloto: compose/. Fase 8: helm/, tofu/
 ├── scripts/                            # utilidades en Node (multiplataforma): bootstrap, dev, db:*, keycloak:*
 ├── .local/                             # Keycloak, JRE y datos locales (no se versiona)
-├── docs/{fase0,fases,specs,adr,referencia,security,releases}
-└── .claude/{agents,commands,hooks,settings.json}
+├── docs/{fase0,fases,specs,adr,referencia,security,releases}   # security y releases se crean al hacer falta (0.7 y cierres de fase)
+└── .claude/{agents,commands,hooks,settings.json}   # además, CLAUDE.md por carpeta en apps/api, apps/web, packages/workflow-engine y modules
 ```
 
 ## 7. Integraciones
