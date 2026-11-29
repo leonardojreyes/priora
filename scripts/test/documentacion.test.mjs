@@ -1,4 +1,4 @@
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
@@ -211,5 +211,41 @@ describe('regla de rama en los comandos (paso 0.3)', () => {
     const texto = leer(`.claude/commands/${archivo}`);
     expect(texto).not.toMatch(/git (checkout|switch)/);
     expect(texto).not.toMatch(/cambia(r)? a la rama/i);
+  });
+});
+
+describe('matriz de humo de subagentes y comandos (paso 0.3)', () => {
+  const ruta = 'docs/fase0/pruebas-contexto.md';
+  const nombres = (carpeta) =>
+    readdirSync(join(raiz, '.claude', carpeta))
+      .filter((f) => f.endsWith('.md'))
+      .map((f) => f.replace(/\.md$/, ''));
+  const filas = () =>
+    leer(ruta)
+      .split('\n')
+      .filter((l) => l.startsWith('|') && !/^\|[\s-|]+\|$/.test(l))
+      .map((l) =>
+        l
+          .split('|')
+          .slice(1, -1)
+          .map((c) => c.trim()),
+      );
+
+  it('existe y no tiene celdas vacías', () => {
+    expect(existsSync(join(raiz, ruta)), `${ruta} no existe`).toBe(true);
+    const vacias = filas().filter((f) => f.some((c) => c === ''));
+    expect(vacias).toEqual([]);
+  });
+
+  it.each([
+    ['agents', 8],
+    ['commands', 10],
+  ])('tiene una fila por cada archivo de .claude/%s', (carpeta, cantidad) => {
+    const esperados = nombres(carpeta);
+    expect(esperados).toHaveLength(cantidad);
+    const primeras = filas().map((f) => f[0].replace(/`/g, '').replace(/^\//, ''));
+    for (const nombre of esperados) {
+      expect(primeras, `falta ${nombre}`).toContain(nombre);
+    }
   });
 });
