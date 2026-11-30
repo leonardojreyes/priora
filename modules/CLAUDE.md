@@ -18,7 +18,7 @@ modules/<modulo>/
 
 - `domain/` no importa NestJS, Drizzle, pg-boss, Next ni otras capas del módulo.
 - Un módulo usa a otro **solo** por su `application/` público; nunca por `domain/` ni `infrastructure/`.
-- Los módulos no importan nada de `apps/`, y `apps/` y `modules/` no referencian `.local/`.
+- Los módulos no importan nada de `apps/`, y ni `apps/` ni `modules/` referencian la carpeta de herramientas locales (`lint:arch` lo vigila).
 - `packages/workflow-engine` no importa módulos.
 
 ## Convenciones
