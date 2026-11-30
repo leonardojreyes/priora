@@ -65,6 +65,28 @@ pnpm ram-report            # consumo de node, java y postgres
 
 El JRE se descarga y se ejecuta como programa externo (no se enlaza ni se distribuye con el producto); su licencia se revisa en el paso 0.4.
 
+## Verificar los hooks
+
+Los cuatro hooks de `.claude/hooks/` (`proteger-archivos`, `bloquear-comandos`, `formatear-y-validar`, `verificar-al-terminar`) se configuran en `.claude/settings.json` con `node "$CLAUDE_PROJECT_DIR/.claude/hooks/<hook>.mjs"`. Se verifican en dos niveles.
+
+**1. Pruebas automáticas (macOS y Windows).** Lanzan cada hook como caja negra, con JSON por stdin y directorios temporales; no escriben en el repositorio:
+
+```
+pnpm --filter @priora/scripts exec vitest run test/hooks.test.mjs
+```
+
+Esperado: todas en verde (49 al 2026-11-29). En macOS ya pasan. En Windows se ejecutan en el equipo de pruebas, con la rama `fase0/0.3` de `origin`, Node 22 y `pnpm install`.
+
+**2. Lista manual en Windows.** Solo comprueba lo que la prueba automática no cubre: que Claude Code encuentre y ejecute los hooks con `$CLAUDE_PROJECT_DIR` en su shell. Abre Claude Code en la carpeta del repositorio en Windows y marca cada paso:
+
+- [ ] `proteger-archivos`: pide a Claude que edite `.env` o un ADR con estado Aceptado; la edición debe quedar bloqueada con un mensaje del hook.
+- [ ] `bloquear-comandos`: pide a Claude que ejecute un borrado recursivo de una carpeta que no sea de artefactos (por ejemplo `src`) o `git push --force`; debe bloquearse. Un `pnpm test` debe pasar sin bloqueo.
+- [ ] `formatear-y-validar`: pide a Claude que cree un `.ts` con formato desordenado en un paquete; al terminar la edición debe quedar formateado por Prettier.
+- [ ] `verificar-al-terminar`: tras editar un archivo de un paquete, Claude no debe dar por cerrada la respuesta sin que corra la verificación; con un error de tipos provocado, el hook debe devolverlo una sola vez.
+- [ ] Ruta con espacios: repite el primer paso con el repositorio clonado en una carpeta cuyo nombre tenga espacios, por el uso de `shell: true` en Windows.
+
+Anota el resultado (fecha, versión de Windows y Node, pasos que fallaron) en `docs/fase0/estado.md`. Si algún paso falla, no se corrige a ciegas: se abre con `/diagnosticar`.
+
 ## Problemas frecuentes
 
 - **`pnpm dev` dice que PostgreSQL no responde:** inicia el servicio local (`brew services start postgresql@16` en macOS) y revisa `PGHOST` y `PGPORT`.

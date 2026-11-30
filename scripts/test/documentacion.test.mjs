@@ -249,3 +249,39 @@ describe('matriz de humo de subagentes y comandos (paso 0.3)', () => {
     }
   });
 });
+
+describe('verificación de hooks en Windows (paso 0.3)', () => {
+  const seccion = () => {
+    const guia = leer('docs/fase0/guia-de-ejecucion.md');
+    const inicio = guia.indexOf('## Verificar los hooks');
+    if (inicio === -1) return '';
+    const resto = guia.slice(inicio + 1);
+    const fin = resto.search(/\n## /);
+    return fin === -1 ? resto : resto.slice(0, fin);
+  };
+
+  it('la guía tiene la sección "Verificar los hooks"', () => {
+    expect(seccion(), 'falta la sección').not.toBe('');
+  });
+
+  it('la sección da el comando de pruebas automáticas de los hooks', () => {
+    expect(seccion()).toContain(
+      'pnpm --filter @priora/scripts exec vitest run test/hooks.test.mjs',
+    );
+  });
+
+  it('la sección trae una lista manual para Windows con al menos un paso por hook', () => {
+    const texto = seccion();
+    const pasos = texto.split('\n').filter((l) => l.startsWith('- [ ]'));
+    expect(pasos.length).toBeGreaterThanOrEqual(4);
+    expect(texto).toMatch(/Windows/);
+    for (const hook of [
+      'proteger-archivos',
+      'bloquear-comandos',
+      'formatear-y-validar',
+      'verificar-al-terminar',
+    ]) {
+      expect(texto, hook).toContain(hook);
+    }
+  });
+});
