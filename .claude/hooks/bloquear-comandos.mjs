@@ -8,15 +8,21 @@ if (!comando) permitir();
 // Carpetas que sí se pueden borrar sin pedir permiso (artefactos regenerables)
 const borrablesSeguras = /^(\.\/)?((apps|packages|modules)\/[\w.-]+\/)?(node_modules|dist|build|coverage|\.turbo|\.next|playwright-report|test-results)\/?$/;
 
+// GNU acepta abreviaturas únicas de las opciones largas (--r, --rec, ...).
 const esRecursiva = (opciones) =>
-  opciones.some((o) => o === '--recursive' || (/^-[a-zA-Z]+$/.test(o) && /[rR]/.test(o)));
+  opciones.some(
+    (o) =>
+      (o.length >= 3 && '--recursive'.startsWith(o)) || (/^-[a-zA-Z]+$/.test(o) && /[rR]/.test(o)),
+  );
 
 function rmPeligroso(cmd) {
   // `git rm` se evalúa aparte (gitRmPeligroso); aquí solo el `rm` del sistema.
   for (const m of cmd.matchAll(/(?<!\bgit\s+)\brm\s+([^;&|]+)/g)) {
     const fichas = m[1].trim().split(/\s+/);
     if (!esRecursiva(fichas.filter((f) => f.startsWith('-')))) continue;
-    if (fichas.filter((f) => !f.startsWith('-')).some((o) => !borrablesSeguras.test(o))) return true;
+    const rutas = fichas.filter((f) => !f.startsWith('-'));
+    // Sin rutas, las pone otro comando (xargs, tubería): no se puede comprobar, se bloquea.
+    if (rutas.length === 0 || rutas.some((o) => !borrablesSeguras.test(o))) return true;
   }
   return false;
 }
@@ -42,9 +48,12 @@ function gitRmPeligroso(cmd) {
 
 // Solo para git commit, echo y printf el texto entre comillas es dato, no comando.
 // Si el texto cita una sustitución ($( ) o acentos graves) se analiza igualmente.
+// Solo se aplica a una única sentencia: si fuera de las comillas hay `;`, `&`, `|`, saltos de
+// línea o `\`, el comando se analiza entero (un borrado puede ir encadenado o en un intérprete).
 function sinTextoCitado(cmd) {
   if (!/^\s*(git\s+commit|echo|printf)\b/.test(cmd)) return cmd;
-  return cmd.replace(/"([^"]*)"|'([^']*)'/g, (cita, d, s) => (/\$\(|`/.test(d ?? s ?? '') ? cita : '""'));
+  const reducido = cmd.replace(/"([^"]*)"|'([^']*)'/g, (cita, d, s) => (/\$\(|`/.test(d ?? s ?? '') ? cita : '""'));
+  return /[;&|\n\\]/.test(reducido) ? cmd : reducido;
 }
 
 const reglas = [

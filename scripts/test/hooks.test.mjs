@@ -177,6 +177,31 @@ describe('bloquear-comandos', () => {
     expect(r.stderr).toMatch(motivo);
   });
 
+  // Razón (review 0.3, hallazgo alto 1): el texto citado solo es dato si el comando es una única
+  // sentencia; con `;`, `&&`, `||`, `|`, saltos de línea o `\` fuera de comillas se analiza entero.
+  it.each([
+    [`git commit -m x && bash -c '${rm('-rf', 'src')}'`],
+    [`echo ok && sh -c "${rm('-rf', 'src')}"`],
+    [`echo '${rm('-rf', 'src')}' | sh`],
+    [`echo \\' ; ${rm('-rf', 'src')} ; echo \\'`],
+  ])('bloquea un borrado tras comillas en una cadena de comandos: %s', (cmd) => {
+    const r = comando(cmd);
+    expect(r.status).toBe(2);
+    expect(r.stderr).toMatch(/rm recursivo/);
+  });
+
+  // Razón (review 0.3, hallazgo alto 2): `rm` recursivo sin rutas (las pone xargs) y las
+  // abreviaturas de GNU de --recursive no pueden esquivar la regla.
+  it.each([
+    [`echo src | xargs ${rm('-rf', '')}`.trim()],
+    [rm('--rec', 'src')],
+    [rm('--recurs', 'src')],
+  ])('bloquea rm recursivo sin rutas o con opción abreviada: %s', (cmd) => {
+    const r = comando(cmd);
+    expect(r.status).toBe(2);
+    expect(r.stderr).toMatch(/rm recursivo/);
+  });
+
   describe('git rm -r', () => {
     const git = (cwd, ...args) => {
       const r = spawnSync('git', args, { cwd, encoding: 'utf8' });
